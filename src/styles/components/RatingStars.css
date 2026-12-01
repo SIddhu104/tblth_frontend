@@ -1,0 +1,40 @@
+.rating-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #998d64;
+}
+
+.rating-stars span {
+  display: inline-flex;
+}
+
+.rating-stars .is-active,
+.rating-stars button:hover:not(:disabled) {
+  color: #c78b08;
+}
+
+.rating-stars button {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: #998d64;
+  cursor: pointer;
+}
+
+.rating-stars button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.rating-stars b {
+  margin-left: 4px;
+  color: #554c38;
+  font-size: 13px;
+}
+
+.rating-stars small {
+  color: #777064;
+  font-size: 12px;
+}
