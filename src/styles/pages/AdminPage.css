@@ -2946,15 +2946,24 @@
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
-    gap: 7px;
-    min-height: 40px;
-    padding: 8px 11px;
-    border: 1px solid #34372b;
-    border-radius: 8px;
-    background: #171912;
-    color: #eeefe4;
-    font: inherit;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid #d9c58a;
+    border-radius: 9px;
+    background: #fff;
+    color: #966300;
     cursor: pointer;
+  }
+
+  .admin-app > .admin-sidebar .admin-mobile-menu-toggle:hover {
+    border-color: #bd850c;
+    background: #fffaf0;
+  }
+
+  .admin-app > .admin-sidebar .admin-mobile-menu-toggle:focus-visible {
+    outline: 2px solid #b27a00;
+    outline-offset: 2px;
   }
 
   .admin-app > .admin-sidebar .admin-sidebar-caption,
