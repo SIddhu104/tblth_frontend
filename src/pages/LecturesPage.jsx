@@ -31,7 +31,11 @@ export default function LecturesPage() {
       setPageError('');
 
       const plansRequest = apiRequest('/api/subscriptions/plans', { noRefresh: true })
-        .then(response => getResponseData(response).plans || [])
+        .then(response => {
+          const loadedPlans = getResponseData(response).plans || [];
+          if (active) setPlans(loadedPlans);
+          return loadedPlans;
+        })
         .catch(error => {
           if (active) setPlanError(error.message);
           return [];

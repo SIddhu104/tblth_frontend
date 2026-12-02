@@ -31,7 +31,8 @@ export const commentService = {
 export const subscriptionService = {
   getPlans: () => api.get("/subscriptions/plans"),
   getMySubscription: () => api.get("/subscriptions/me"),
-  createOrder: (planId) => api.post("/payments/create-order", { planId }),
+  createOrder: (planId, idempotencyKey = crypto.randomUUID().replace(/-/g, "")) =>
+    api.post("/payments/create-order", { planId }, { headers: { "Idempotency-Key": idempotencyKey } }),
   verifyPayment: (data) => api.post("/payments/verify", data),
 };
 

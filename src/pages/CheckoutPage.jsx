@@ -60,6 +60,7 @@ export default function CheckoutPage() {
   }, [user]);
 
   useEffect(() => {
+    idempotencyKeyRef.current = '';
     let active = true;
     apiRequest('/api/subscriptions/plans', { noRefresh: true })
       .then(response => {
@@ -88,7 +89,7 @@ export default function CheckoutPage() {
     finally { setVerificationBusy(false); }
   };
 
-  const applyCoupon=async()=>{if(!user){navigate('/login',{state:{from:`/checkout/${planId}`}});return;}setCouponBusy(true);setCouponMessage('');try{const r=await apiRequest('/api/payments/offer-preview',{method:'POST',body:JSON.stringify({planId,couponCode:couponCode.trim()||undefined})});const d=responseData(r);setPricing(d);setAppliedCouponCode(d.offer?couponCode.trim():'');setCouponMessage(d.offer?`Offer applied: ${d.offer.name}`:d.message||'No offer available.');}catch(e){setPricing(null);setAppliedCouponCode('');setCouponMessage(e.message);}finally{setCouponBusy(false)}};
+  const applyCoupon=async()=>{if(!user){navigate('/login',{state:{from:`/checkout/${planId}`}});return;}idempotencyKeyRef.current='';setCouponBusy(true);setCouponMessage('');try{const r=await apiRequest('/api/payments/offer-preview',{method:'POST',body:JSON.stringify({planId,couponCode:couponCode.trim()||undefined})});const d=responseData(r);setPricing(d);setAppliedCouponCode(d.offer?couponCode.trim():'');setCouponMessage(d.offer?`Offer applied: ${d.offer.name}`:d.message||'No offer available.');}catch(e){setPricing(null);setAppliedCouponCode('');setCouponMessage(e.message);}finally{setCouponBusy(false)}};
 
   const pay = async () => {
     if (!user) { navigate('/login', { state: { from: `/checkout/${planId}` } }); return; }
@@ -102,6 +103,10 @@ export default function CheckoutPage() {
           method: 'POST', headers: { 'Idempotency-Key': idempotencyKeyRef.current },
           body: JSON.stringify({ planId, paymentMethod, couponCode: appliedCouponCode || undefined, reference: manualReference.trim() || undefined }),
         });
+        const manualData = responseData(manualResponse);
+        if (manualData?.freeCheckout) {
+          setPricing({ offer: manualData.offer, originalPrice: plan?.price, discountAmount: plan?.price, finalPrice: 0 });
+        }
         setSuccess(manualResponse.message || 'Payment request submitted. Membership will activate after admin confirmation.');
         idempotencyKeyRef.current = ''; payLock.current = false; setBusy(false);
         return;
@@ -111,9 +116,11 @@ export default function CheckoutPage() {
         body: JSON.stringify({ planId, paymentMethod, couponCode: appliedCouponCode || undefined }),
       });
       const order = responseData(orderResponse);
-      setPricing({ offer: order.offer, originalPrice: order.originalPrice, discountAmount: order.discountAmount, finalPrice: order.finalPrice });
+      if (order.originalPrice !== undefined || order.finalPrice !== undefined) {
+        setPricing({ offer: order.offer, originalPrice: order.originalPrice, discountAmount: order.discountAmount, finalPrice: order.finalPrice });
+      }
       if (order.freeCheckout) {
-        setSuccess(order.message || 'Free membership activated. The lecture library is unlocked.');
+        setSuccess(orderResponse.message || order.message || 'Free membership activated. The lecture library is unlocked.');
         idempotencyKeyRef.current = '';
         payLock.current = false;
         setBusy(false);
@@ -135,9 +142,9 @@ export default function CheckoutPage() {
           } catch (verificationError) { try { const statusResponse=await apiRequest(`/api/payments/status/${order.paymentId}`); const statusData=responseData(statusResponse); if(statusData.payment?.status==='paid'&&statusData.payment.subscription){setSuccess('Payment confirmed by the server. Your membership is active.');idempotencyKeyRef.current='';} else setError(`${verificationError.message} Payment status: ${statusData.payment?.status||'unknown'}. If money was deducted, do not pay again; contact support.`);} catch {setError(`${verificationError.message} If money was deducted, do not pay again until payment status is checked.`);} }
           finally { setBusy(false); payLock.current = false; }
         },
-        modal: { ondismiss: () => { setBusy(false); payLock.current = false; } },
+        modal: { ondismiss: () => { idempotencyKeyRef.current = ''; setBusy(false); payLock.current = false; } },
       });
-      checkout.on('payment.failed', failure => { setError(failure.error?.description || 'Payment failed. You can try again.'); setBusy(false); payLock.current = false; });
+      checkout.on('payment.failed', failure => { idempotencyKeyRef.current = ''; setError(failure.error?.description || 'Payment failed. You can try again.'); setBusy(false); payLock.current = false; });
       checkout.open();
     } catch (requestError) {
       idempotencyKeyRef.current = '';
@@ -188,9 +195,9 @@ export default function CheckoutPage() {
               <p>Card and UPI are processed through Razorpay. Cash requests are verified and activated by the academy owner.</p>
               <div className="checkout-coupon"><label>Festival / Coupon code<input value={couponCode} onChange={e=>{setCouponCode(e.target.value.toUpperCase());setAppliedCouponCode('');setCouponMessage('Apply the code to validate it.');}} placeholder="Enter coupon code (optional)"/></label><button type="button" className="btn btn-outline" onClick={applyCoupon} disabled={couponBusy}>{couponBusy?'Checking…':'Apply offer'}</button>{couponMessage&&<p>{couponMessage}</p>}</div>
               <div className="checkout-methods checkout-payment-choice">
-                <button type="button" className={paymentMethod==='card'?'selected':''} onClick={()=>setPaymentMethod('card')} disabled={busy}><CreditCard size={18}/> Card <small>Razorpay</small></button>
-                <button type="button" className={paymentMethod==='upi'?'selected':''} onClick={()=>setPaymentMethod('upi')} disabled={busy}><Smartphone size={18}/> UPI <small>Razorpay / QR</small></button>
-                <button type="button" className={paymentMethod==='cash'?'selected':''} onClick={()=>setPaymentMethod('cash')} disabled={busy}><Banknote size={18}/> Cash <small>Owner activation</small></button>
+                <button type="button" className={paymentMethod==='card'?'selected':''} onClick={()=>{idempotencyKeyRef.current='';setPaymentMethod('card');}} disabled={busy}><CreditCard size={18}/> Card <small>Razorpay</small></button>
+                <button type="button" className={paymentMethod==='upi'?'selected':''} onClick={()=>{idempotencyKeyRef.current='';setPaymentMethod('upi');}} disabled={busy}><Smartphone size={18}/> UPI <small>Razorpay / QR</small></button>
+                <button type="button" className={paymentMethod==='cash'?'selected':''} onClick={()=>{idempotencyKeyRef.current='';setPaymentMethod('cash');}} disabled={busy}><Banknote size={18}/> Cash <small>Owner activation</small></button>
               </div>
               {paymentMethod==='cash' && (
                 <div className="checkout-cash-instructions">
