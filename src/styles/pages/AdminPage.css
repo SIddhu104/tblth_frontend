@@ -2994,3 +2994,14 @@
     margin: 8px 0 0 !important;
   }
 }
+
+.admin-app > .admin-sidebar {
+  overflow-y: auto;
+}
+
+@media (max-width: 900px) {
+  .admin-app > .admin-sidebar.mobile-menu-open {
+    max-height: 100vh !important;
+    overflow-y: auto !important;
+  }
+}
