@@ -42,6 +42,7 @@ export default function CheckoutPage() {
   const [couponBusy,setCouponBusy]=useState(false);
   const [paymentMethod,setPaymentMethod]=useState('card');
   const [manualReference,setManualReference]=useState('');
+  const [ownerPhone,setOwnerPhone]=useState('');
   const [currentSubscription, setCurrentSubscription] = useState(null);
   const payLock=useRef(false);
   const idempotencyKeyRef=useRef('');
@@ -77,6 +78,17 @@ export default function CheckoutPage() {
       });
     return () => { active = false; };
   }, [planId]);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest('/api/site-content/cash', { noRefresh: true })
+      .then(response => {
+        const data = responseData(response);
+        if (active) setOwnerPhone(String(data?.ownerPhone || '').trim());
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
 
   const resendVerification = async () => {
@@ -206,13 +218,19 @@ export default function CheckoutPage() {
                     If you want to purchase or upgrade via cash, please contact the academy owner directly and pay them in cash.
                     According to your request, the owner will activate your plan and upload a payment screenshot as verified proof of payment.
                   </p>
+                  {ownerPhone && (
+                    <p>
+                      <strong>Owner phone:</strong>{' '}
+                      <a href={`tel:${ownerPhone.replace(/[^\d+]/g, '')}`} className="checkout-owner-phone">{ownerPhone}</a>
+                    </p>
+                  )}
                   <label>
-                    Optional note or phone number for the owner
+                    Optional note for the owner
                     <input
                       value={manualReference}
                       maxLength={100}
                       onChange={e=>setManualReference(e.target.value)}
-                      placeholder="e.g. Paid cash at academy office / Phone number"
+                      placeholder="e.g. Paid cash at academy office"
                     />
                   </label>
                 </div>

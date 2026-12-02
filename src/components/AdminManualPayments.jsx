@@ -20,6 +20,8 @@ export default function AdminManualPayments() {
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [ownerPhone, setOwnerPhone] = useState("");
+  const [ownerPhoneBusy, setOwnerPhoneBusy] = useState(false);
 
   // Direct cash activation by owner
   const [showDirectModal, setShowDirectModal] = useState(false);
@@ -93,6 +95,35 @@ export default function AdminManualPayments() {
   useEffect(() => {
     load();
   }, []);
+
+  useEffect(() => {
+    apiRequest("/api/site-content/cash", { noRefresh: true })
+      .then((res) => {
+        const data = res.data || res;
+        setOwnerPhone(data.ownerPhone || "");
+      })
+      .catch(() => {});
+  }, []);
+
+  const saveOwnerPhone = async (e) => {
+    e.preventDefault();
+    setOwnerPhoneBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await apiRequest("/api/admin/site-content/cash", {
+        method: "PUT",
+        body: { ownerPhone: ownerPhone.trim() },
+      });
+      const data = response.data || response;
+      setOwnerPhone(data.ownerPhone || "");
+      setNotice(response.message || "Cash owner phone number updated.");
+    } catch (err) {
+      setError(err.message || "Could not update the owner phone number.");
+    } finally {
+      setOwnerPhoneBusy(false);
+    }
+  };
 
   const handlePlanSelect = (selectedPlanId) => {
     const selectedPlan = plans.find((p) => p._id === selectedPlanId);
@@ -251,6 +282,22 @@ export default function AdminManualPayments() {
           </button>
         </div>
       </header>
+
+      <form className="manual-owner-phone-settings" onSubmit={saveOwnerPhone}>
+        <label>
+          Academy owner phone number for cash payments
+          <input
+            type="tel"
+            value={ownerPhone}
+            maxLength={30}
+            onChange={(e) => setOwnerPhone(e.target.value)}
+            placeholder="e.g. +91 98765 43210"
+          />
+        </label>
+        <button className="btn btn-outline" type="submit" disabled={ownerPhoneBusy}>
+          {ownerPhoneBusy ? "Saving…" : "Save Phone Number"}
+        </button>
+      </form>
 
       {notice && <p className="manual-payments-notice">{notice}</p>}
       {error && <p className="manual-payments-error">{error}</p>}

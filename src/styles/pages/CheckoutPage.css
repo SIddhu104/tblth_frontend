@@ -236,4 +236,9 @@
   color: inherit;
   font-size: 13px;
 }
+.checkout-owner-phone {
+  font-weight: 700;
+  color: #8c6007;
+  text-decoration: underline;
+}
 
