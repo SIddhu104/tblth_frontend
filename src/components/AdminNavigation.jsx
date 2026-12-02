@@ -18,8 +18,9 @@ export default function AdminNavigation({ menu, user, section, setSection, notic
     <>
       <aside className={`admin-sidebar${mobileMenuOpen ? ' mobile-menu-open' : ''}`}>
         <Link to="/" className="account-logo">TBLTH <span>ADMIN</span></Link>
-        <button type="button" className="admin-mobile-menu-toggle" aria-label={mobileMenuOpen ? 'Close admin navigation' : 'Open admin navigation'} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(open => !open)}>
+        <button type="button" className="admin-mobile-menu-toggle" aria-label={mobileMenuOpen ? 'Hide admin menu' : 'Show admin menu'} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(open => !open)}>
           {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+          <span>{mobileMenuOpen ? 'Hide menu' : 'Show menu'}</span>
         </button>
         <div className="admin-sidebar-caption">ACADEMY WORKSPACE</div>
         {menu.filter(([key]) => (key !== 'audit' || user.role === 'super_admin') && (key !== 'admins' || ['admin', 'super_admin'].includes(user.role)) && (key !== 'courses' || ['admin', 'super_admin'].includes(user.role))).map(([key, label, Icon]) => (
