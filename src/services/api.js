@@ -109,10 +109,18 @@ export async function apiRequest(path, options = {}) {
   pendingRequests += 1;
   notifyRequestListeners();
   try {
-  const send = () => fetch(`${API_BASE}${path}`, {
-    ...fetchOptions, credentials: 'include',
-    headers: { ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...(getAccessToken() ? { Authorization: `Bearer ${getAccessToken()}` } : {}), ...(options.headers || {}) }
-  });
+  const send = () => {
+    const isSerializedBody = typeof fetchOptions.body === 'string' || fetchOptions.body instanceof FormData || fetchOptions.body instanceof Blob;
+    const body = fetchOptions.body && !isSerializedBody
+      ? JSON.stringify(fetchOptions.body)
+      : fetchOptions.body;
+    return fetch(`${API_BASE}${path}`, {
+      ...fetchOptions,
+      body,
+      credentials: 'include',
+      headers: { ...(body && !(body instanceof FormData) && !(body instanceof Blob) ? { 'Content-Type': 'application/json' } : {}), ...(getAccessToken() ? { Authorization: `Bearer ${getAccessToken()}` } : {}), ...(options.headers || {}) }
+    });
+  };
   let response = await send();
   if (response.status === 401 && !noRefresh) {
     const session = await refreshAuthSession();
