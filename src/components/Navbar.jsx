@@ -33,7 +33,7 @@ export default function Navbar() {
           <a href="/#features" onClick={() => setOpen(false)}>Home</a>
           <NavLink to="/lectures" onClick={() => setOpen(false)}>Learning</NavLink>
           <NavLink to="/videos" onClick={() => setOpen(false)}>YouTube videos</NavLink>
-          <a href="/#about" onClick={() => setOpen(false)}>About</a>
+          <NavLink to="/about" onClick={() => setOpen(false)}>About</NavLink>
           {user
             ? <Link className="nav-mobile-account" to={user.role === 'student' ? '/dashboard' : '/admin'} onClick={() => setOpen(false)}>My account <ArrowUpRight size={14}/></Link>
             : <Link className="nav-mobile-account" to="/login" onClick={() => setOpen(false)}>Log in</Link>

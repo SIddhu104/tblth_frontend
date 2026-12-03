@@ -7,6 +7,7 @@ import RequireLogin from "./components/RequireLogin.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 
 const HomePage = lazy(() => import("./pages/HomePage.jsx"));
+const AboutPage = lazy(() => import("./pages/AboutPage.jsx"));
 const VideosPage = lazy(() => import("./pages/VideosPage.jsx"));
 const LecturesPage = lazy(() => import("./pages/LecturesPage.jsx"));
 const LectureDetailPage = lazy(() => import("./pages/LectureDetailPage.jsx"));
@@ -168,6 +169,14 @@ export default function App() {
             element={
               <Transition>
                 <DashboardPage />
+              </Transition>
+            }
+          />
+          <Route
+            path="/about"
+            element={
+              <Transition>
+                <AboutPage />
               </Transition>
             }
           />

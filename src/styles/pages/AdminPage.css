@@ -2867,6 +2867,124 @@
   font-size: 13px;
   margin: 0;
 }
+.site-content-founder-images {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #e8d9b8;
+  border-radius: 10px;
+  background: #fffaf0;
+}
+.site-content-founder-images h3 {
+  margin: 0 0 5px;
+  color: #302719;
+  font-size: 16px;
+}
+.site-content-founder-images p {
+  margin: 0;
+  color: #82745a;
+  font-size: 13px;
+}
+.site-content-founder-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.site-content-owner-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #eadfc8;
+  border-radius: 8px;
+  background: #fff;
+}
+.site-content-owner-field > img,
+.site-content-founder-placeholder {
+  width: 62px;
+  height: 72px;
+  flex: 0 0 auto;
+  border: 1px solid #e5d4ad;
+  border-radius: 7px;
+  object-fit: cover;
+}
+.site-content-founder-placeholder {
+  display: grid;
+  place-items: center;
+  background: #f7edcf;
+  color: #936600;
+  font-size: 22px;
+  font-weight: 800;
+}
+.site-content-owner-fields {
+  display: grid;
+  flex: 1;
+  gap: 9px;
+  min-width: 0;
+}
+.site-content-owner-fields label {
+  display: grid;
+  gap: 4px;
+  color: #302719;
+  font-size: 12px;
+}
+.site-content-manager .site-content-owner-fields input,
+.site-content-manager .site-content-owner-fields textarea {
+  padding: 8px 9px;
+  font-size: 13px;
+}
+.site-content-owner-fields textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+.site-content-manager .site-content-upload-button {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d5bd71;
+  border-radius: 6px;
+  padding: 0 11px;
+  background: #fff8df;
+  color: #79520a;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+.site-content-manager .site-content-upload-button input[type="file"] {
+  display: none;
+}
+.site-content-manager .site-content-remove-owner,
+.site-content-manager .site-content-add-owner {
+  width: fit-content;
+  min-height: 34px;
+  border: 1px solid #e6b9b1;
+  border-radius: 6px;
+  padding: 0 11px;
+  background: #fff7f5;
+  color: #a02b21;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+.site-content-manager .site-content-add-owner {
+  border-color: #d5bd71;
+  background: #fff8df;
+  color: #79520a;
+}
+.site-content-manager .site-content-remove-owner:disabled,
+.site-content-manager .site-content-add-owner:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+@media (max-width: 700px) {
+  .site-content-founder-grid {
+    grid-template-columns: 1fr;
+  }
+}
 
 /* RESTORE ADMIN WORKSPACE GRID — keep sidebar, topbar, and page content in their intended areas */
 .admin-app {

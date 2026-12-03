@@ -12,6 +12,7 @@ export default function SiteContentManager() {
   const [drafts, setDrafts] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingOwner, setUploadingOwner] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
@@ -23,12 +24,93 @@ export default function SiteContentManager() {
   }, []);
 
   const current = drafts[page] || { title: PAGE_META[page].label, content: '' };
+  const updateOwner = (ownerId, field, value) => {
+    setDrafts(prev => {
+      const about = prev.about || current;
+      return {
+        ...prev,
+        about: {
+          ...about,
+          owners: (about.owners || []).map(owner =>
+            owner.id === ownerId ? { ...owner, [field]: value } : owner,
+          ),
+        },
+      };
+    });
+  };
+  const addOwner = () => {
+    const id = `owner-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    setDrafts(prev => {
+      const about = prev.about || current;
+      return {
+        ...prev,
+        about: {
+          ...about,
+          owners: [...(about.owners || []), {
+            id,
+            name: '',
+            role: '',
+            bio: '',
+            image: { url: '' },
+          }],
+        },
+      };
+    });
+    setNotice('');
+    setError('');
+  };
+  const removeOwner = owner => {
+    if (!window.confirm(`Remove ${owner.name || 'this owner'} from the About page? Save the page to confirm removal.`)) return;
+    setDrafts(prev => {
+      const about = prev.about || current;
+      return {
+        ...prev,
+        about: { ...about, owners: (about.owners || []).filter(item => item.id !== owner.id) },
+      };
+    });
+    setNotice('Owner removed from the draft. Save the page to apply this change.');
+    setError('');
+  };
+  const uploadOwnerImage = async (owner, file) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Owner photos must be 5 MB or smaller.');
+      return;
+    }
+    if (owner.name.trim().length < 2) {
+      setError('Enter the owner name and save the page before uploading a photo.');
+      return;
+    }
+    setUploadingOwner(owner.id);
+    setNotice('');
+    setError('');
+    try {
+      const body = new FormData();
+      body.append('image', file);
+      const response = await apiRequest(`/api/admin/site-content/about/owners/${owner.id}/image`, {
+        method: 'POST',
+        body,
+      });
+      const saved = response.data || response;
+      setDrafts(prev => ({ ...prev, about: { ...prev.about, ...saved } }));
+      setNotice(`${owner.name}'s photo uploaded.`);
+    } catch (err) {
+      setError(err.message || 'Unable to upload owner photo.');
+    } finally {
+      setUploadingOwner('');
+    }
+  };
   const save = async (e) => {
     e.preventDefault();
     setSaving(true); setNotice(''); setError('');
     try {
       const res = await apiRequest(`/api/admin/site-content/${page}`, {
-        method: 'PUT', body: { title: current.title, content: current.content },
+        method: 'PUT',
+        body: {
+          title: current.title,
+          content: current.content,
+          ...(page === 'about' ? { owners: current.owners || [] } : {}),
+        },
       });
       const saved = res.data || res;
       setDrafts(prev => ({ ...prev, [page]: saved }));
@@ -48,7 +130,81 @@ export default function SiteContentManager() {
       <form onSubmit={save}>
         <label>Page title<input value={current.title || ''} onChange={e => setDrafts(prev => ({ ...prev, [page]: { ...current, title: e.target.value } }))} required /></label>
         <p className="site-content-hint">{PAGE_META[page].hint} Content is plain text; separate paragraphs with blank lines.</p>
-        <label>Page content<textarea rows={18} value={current.content || ''} onChange={e => setDrafts(prev => ({ ...prev, [page]: { ...current, content: e.target.value } }))} required /></label>
+        <label>Page content<textarea rows={18} value={current.content || ''} onChange={e => setDrafts(prev => ({ ...prev, [page]: { ...current, content: e.target.value } }))} required={page !== 'about'} /></label>
+        {page === 'about' && (
+          <section className="site-content-founder-images" aria-labelledby="founder-images-heading">
+            <div>
+              <h3 id="founder-images-heading">Owners and founders</h3>
+              <p>Add, edit, or remove owner profiles. Save profile details before uploading a portrait.</p>
+            </div>
+            <div className="site-content-founder-grid">
+              {(current.owners || []).map(owner => (
+                <div className="site-content-owner-field" key={owner.id}>
+                  {owner.image?.url ? (
+                    <img src={owner.image.url} alt={`${owner.name || 'Owner'} portrait preview`} />
+                  ) : (
+                    <div className="site-content-founder-placeholder" aria-hidden="true">
+                      {(owner.name || '?').trim().charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="site-content-owner-fields">
+                    <label>
+                      Owner name
+                      <input
+                        value={owner.name}
+                        minLength="2"
+                        maxLength="100"
+                        onChange={event => updateOwner(owner.id, 'name', event.target.value)}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Role
+                      <input
+                        value={owner.role || ''}
+                        maxLength="120"
+                        onChange={event => updateOwner(owner.id, 'role', event.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Owner story
+                      <textarea
+                        rows={5}
+                        value={owner.bio || ''}
+                        maxLength="5000"
+                        onChange={event => updateOwner(owner.id, 'bio', event.target.value)}
+                      />
+                    </label>
+                    <label className="site-content-upload-button">
+                      {uploadingOwner === owner.id ? 'Uploading…' : 'Upload / replace portrait'}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={Boolean(uploadingOwner) || saving}
+                        onChange={event => {
+                          const file = event.target.files?.[0];
+                          event.target.value = '';
+                          uploadOwnerImage(owner, file);
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="site-content-remove-owner"
+                      disabled={saving || Boolean(uploadingOwner)}
+                      onClick={() => removeOwner(owner)}
+                    >
+                      Remove owner
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button type="button" className="site-content-add-owner" onClick={addOwner} disabled={(current.owners || []).length >= 10 || saving}>
+              Add owner
+            </button>
+          </section>
+        )}
         {notice && <div className="form-success">{notice}</div>}
         {error && <div className="form-error">{error}</div>}
         <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save page content'}</button>
