@@ -1119,7 +1119,7 @@ export default function AdminPage() {
                 ))}
               </div>
             )}
-            <AdminPanel title="Recent payments">
+            <AdminPanel title="Today's recent payments">
               <DataTable
                 rows={(data?.recentPayments || data?.payments || []).map(
                   (p) => ({
@@ -1140,6 +1140,7 @@ export default function AdminPage() {
                       : "—",
                   }),
                 )}
+                emptyMessage="No payments today."
               />
             </AdminPanel>
             <AdminPanel title="Quick actions">
