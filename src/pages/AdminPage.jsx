@@ -107,6 +107,8 @@ export default function AdminPage() {
     mobile: "",
     password: "",
   });
+  const [editingAdminId, setEditingAdminId] = useState("");
+  const [editingAdminActive, setEditingAdminActive] = useState(true);
   const newAdminPasswordRules = { length: newAdmin.password.length >= 8, uppercase: /[A-Z]/.test(newAdmin.password), number: /[0-9]/.test(newAdmin.password), symbol: /[^A-Za-z0-9]/.test(newAdmin.password) };
   const [playlistLectures, setPlaylistLectures] = useState([]),
     [courseCategories, setCourseCategories] = useState([]);
@@ -568,12 +570,64 @@ export default function AdminPage() {
     setError("");
     setNotice("");
     try {
-      const response = await apiRequest("/api/admin/users/admin", {
-        method: "POST",
-        body: JSON.stringify(newAdmin),
-      });
-      setNotice(response.message || "Admin account created.");
+      let response;
+      if (editingAdminId) {
+        const updateBody = {
+          fullName: newAdmin.fullName,
+          email: newAdmin.email,
+          mobile: newAdmin.mobile,
+          isActive: editingAdminActive,
+        };
+        if (newAdmin.password) updateBody.password = newAdmin.password;
+        response = await apiRequest(`/api/admin/users/${editingAdminId}/admin`, {
+          method: "PATCH",
+          body: JSON.stringify(updateBody),
+        });
+      } else {
+        response = await apiRequest("/api/admin/users/admin", {
+          method: "POST",
+          body: JSON.stringify(newAdmin),
+        });
+      }
+      setNotice(response.message || (editingAdminId ? "Admin account updated." : "Admin account created."));
       setNewAdmin({ fullName: "", email: "", mobile: "", password: "" });
+      setEditingAdminId("");
+      setEditingAdminActive(true);
+      await load("admins");
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const startEditAdmin = (admin) => {
+    setEditingAdminId(admin._id);
+    setEditingAdminActive(Boolean(admin.isActive));
+    setNewAdmin({
+      fullName: admin.fullName || "",
+      email: admin.email || "",
+      mobile: admin.mobile || "",
+      password: "",
+    });
+    setError("");
+    setNotice("");
+  };
+  const cancelEditAdmin = () => {
+    setEditingAdminId("");
+    setEditingAdminActive(true);
+    setNewAdmin({ fullName: "", email: "", mobile: "", password: "" });
+  };
+  const removeAdmin = async (admin) => {
+    if (!confirm(`Remove admin account "${admin.fullName || admin.email}"? This will deactivate and revoke their access.`)) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await apiRequest(`/api/admin/users/${admin._id}/admin`, {
+        method: "DELETE",
+      });
+      setNotice(response.message || "Admin account removed.");
+      if (editingAdminId === admin._id) cancelEditAdmin();
       await load("admins");
     } catch (e) {
       setError(e.message);
@@ -1590,11 +1644,11 @@ export default function AdminPage() {
         )}
         {section === "admins" && (
           <div className="admin-two-col">
-            <AdminPanel title="Create admin account">
+            <AdminPanel title={editingAdminId ? "Update admin details" : "Create admin account"}>
               <p className="panel-help">
-                Create an administrator with access to the admin workspace. Only
-                an admin or super admin can use this feature. Ask the new admin
-                to verify their email; share their temporary password securely.
+                {editingAdminId
+                  ? "Update this administrator's account details. Leave the password blank to keep the current password."
+                  : "Create an administrator with access to the admin workspace. Only an admin or super admin can use this feature."}
               </p>
               <form onSubmit={createAdmin} className="admin-form">
                 <label>
@@ -1637,25 +1691,43 @@ export default function AdminPage() {
                   />
                 </label>
                 <label>
-                  Temporary password
+                  {editingAdminId ? "New password (optional)" : "Temporary password"}
                   <input
                     type="password"
-                    required
+                    required={!editingAdminId}
                     minLength="8"
                     maxLength="128"
-                    autoComplete="new-password"
+                    autoComplete={editingAdminId ? "off" : "new-password"}
                     value={newAdmin.password}
                     onChange={(e) =>
                       setNewAdmin({ ...newAdmin, password: e.target.value })
                     }
+                    placeholder={editingAdminId ? "Leave blank to keep existing password" : ""}
                   />
                 </label>
-                <div aria-live="polite" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"6px 10px",fontSize:"12px"}}>
+                {newAdmin.password && <div aria-live="polite" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"6px 10px",fontSize:"12px"}}>
                   {[['length','At least 8 characters'],['uppercase','One uppercase letter'],['number','One number'],['symbol','One symbol']].map(([key,label]) => <span key={key} style={{color:newAdminPasswordRules[key]?'#22c55e':'#94a3b8'}}>{newAdminPasswordRules[key]?'✓':'○'} {label}</span>)}
+                </div>}
+                {editingAdminId && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={editingAdminActive}
+                      onChange={(e) => setEditingAdminActive(e.target.checked)}
+                    />{" "}
+                    Account active
+                  </label>
+                )}
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <button className="btn btn-gold" disabled={busy}>
+                    {editingAdminId ? "Update admin" : "Create admin"} {editingAdminId ? <Edit3 size={15} /> : <Plus size={15} />}
+                  </button>
+                  {editingAdminId && (
+                    <button type="button" className="btn" onClick={cancelEditAdmin} disabled={busy}>
+                      Cancel
+                    </button>
+                  )}
                 </div>
-                <button className="btn btn-gold" disabled={busy}>
-                  Create admin <Plus size={15} />
-                </button>
               </form>
             </AdminPanel>
             <AdminPanel title={`Admin accounts · ${rows.length}`}>
@@ -1676,6 +1748,31 @@ export default function AdminPage() {
                   Created: admin.createdAt
                     ? new Date(admin.createdAt).toLocaleDateString()
                     : "—",
+                  Actions: (
+                    <div className="student-table-actions">
+                      <button
+                        type="button"
+                        title="Update admin details"
+                        aria-label={`Update ${admin.fullName || admin.email}`}
+                        onClick={() => startEditAdmin(admin)}
+                        disabled={busy}
+                      >
+                        <Edit3 size={15} />
+                      </button>
+                      {String(admin._id) !== String(user?._id) && (
+                        <button
+                          type="button"
+                          className="danger"
+                          title="Remove admin"
+                          aria-label={`Remove ${admin.fullName || admin.email}`}
+                          onClick={() => removeAdmin(admin)}
+                          disabled={busy}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      )}
+                    </div>
+                  ),
                 }))}
                 emptyMessage="No administrator accounts found."
               />
@@ -2572,6 +2669,7 @@ function DataTable({
     Subscription: "13%",
     Plan: "12%",
     Created: "14%",
+    Actions: "10%",
   };
   const adminWidths = {
     Name: "20%",
@@ -2580,6 +2678,7 @@ function DataTable({
     EmailVerified: "16%",
     Status: "12%",
     Created: "14%",
+    Actions: "10%",
   };
   const studentWidths = {
     "Student ID": "19%",
